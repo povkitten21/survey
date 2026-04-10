@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ranking Tool</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #0f1220;
+      --card: #1b2140;
+      --card2: #232a52;
+      --text: #e9ecff;
+      --muted: #aab0d6;
+      --accent: #4da3ff;
+      --danger: #ff4d6d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(180deg, #0f1220, #0b0d18);
+      color: var(--text);
+    }
+
+    header {
+      padding: 16px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    header p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+
+    .panel {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+
+    .list {
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item {
+      background: var(--card2);
+      padding: 14px;
+      border-radius: 12px;
+      cursor: grab;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      transition: 0.2s;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .item:active {
+      cursor: grabbing;
+      transform: scale(1.02);
+    }
+
+    .item.blue {
+      background: var(--accent);
+      color: white;
+    }
+
+    .handle {
+      opacity: 0.4;
+      font-size: 18px;
+    }
+
+    .controls {
+      margin-top: 14px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    input {
+      flex: 1;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      background: #11162a;
+      color: white;
+      font-size: 14px;
+    }
+
+    button {
+      padding: 12px 14px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+      font-weight: bold;
+      flex: 1;
+    }
+
+    button.secondary {
+      background: #2a315c;
+    }
+
+    .legend {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    @media (max-width: 600px) {
+      header h1 { font-size: 18px; }
+      .item { font-size: 13px; padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Yay!</h1>
+  <p>Drag to rank (top = most intimate). Randomized each load.</p>
+</header>
+
+<div class="container">
+  <div class="panel">
+
+    <div id="list" class="list"></div>
+
+    <div class="controls">
+      <input type="number" id="cutoff" placeholder="Cutoff number (e.g. 37)" />
+      <button onclick="applyCutoff()">Apply</button>
+    </div>
+
+    <div class="controls">
+      <button class="secondary" onclick="download()">Download Results</button>
+      <button class="secondary" onclick="shuffleAndRender()">Randomize</button>
+    </div>
+
+    <div class="legend">
+      Blue = above cutoff (more intimate)
+    </div>
+
+  </div>
+</div>
+
+<script>
+let actions = [
+"Holding hands with partner (public)",
+"Holding hands with partner (private)",
+"Hugging your partner",
+"Sitting closely together on the couch",
+"Slow dancing together at home",
+"Linking arms while walking",
+"Brushing partner’s hand lightly as you pass",
+"Resting your head on your partner’s shoulder",
+"Leaning your foreheads together",
+"Sitting with partner’s head in your lap",
+"Forehead kiss on partner",
+"Cheek kiss on partner",
+"Tucking partner’s hair behind their ear",
+"Giving partner a gentle back rub",
+"Playing with partner’s hair",
+"Gentle back pat or squeeze",
+"Playful tickling",
+"Holding partner’s hand tightly during conversation",
+"Interlocking fingers with partner",
+"Hugging partner from behind with arms around their waist",
+"Slow dancing in a public setting (wedding, party)",
+"Rhythmic thumb-rubbing while holding hands",
+"Lightly resting your hand on partner’s knee",
+"Feeding partner a bite of your food",
+"Sharing a blanket or coat with partner",
+"Watching a movie cuddled up together",
+"Cooking a meal together",
+"Exchanging short love notes or messages with partner",
+"Reading poetry or a story aloud to each other",
+"Listening to each other’s favorite music together",
+"Having a deep conversation about each other’s feelings",
+"Saying “I love you” to your partner",
+"Complimenting partner genuinely (appearance or qualities)",
+"Giving partner a meaningful surprise gift",
+"Writing down things you admire about partner",
+"Cooking breakfast in bed for partner",
+"Giving each other a gentle foot rub",
+"Taking a bath or shower together",
+"Playing a board game or video game together",
+"Stargazing or watching stars together at night",
+"Planning a future vacation or trip together",
+"Cuddles",
+"Reading together in bed",
+"Giving partner a gentle head or scalp massage",
+"Singing or humming softly to each other",
+"Painting each other’s fingernails or toenails",
+"Whispering sweet or reassuring words in partner’s ear",
+"Holding partner’s gaze",
+"Shoulder-to-shoulder snuggle on a couch",
+"Wrapping your arm around partner’s eyes (playful blindfold trust)",
+"Tracing a small heart on partner’s palm with your finger",
+"Riding together on a swing or similar fun activity",
+"Exchanging warm smiles and glances across a room",
+"Giving partner a surprise hug from behind",
+"Painting or drawing on a canvas together",
+"Building a blanket- or pillow-fort and snuggling inside",
+"Saying “Good morning” and “Good night” to partner daily",
+"Sending a daily check-in text or phone call to partner",
+"Listening attentively when partner shares their thoughts",
+"Using affectionate nicknames",
+"Playful wrestling or gentle tickle fight",
+"Dressing up together for a date or special occasion",
+"Walking closely together at the same pace",
+"Feeding partner dessert or a treat directly",
+"Sharing an umbrella together in the rain",
+"Lifting partner up in your arms for a hug",
+"Helping partner button or zip an article of clothing",
+"Playing under a table (touching feet)",
+"Brushing teeth together in the bathroom mirror",
+"Taking turns massaging each other’s back",
+"Letting partner sleep with their head on your chest",
+"Brewing partner’s morning coffee or tea before they wake",
+"Offering your jacket or coat when partner is cold",
+"Helping partner cut their food at dinner",
+"Slowly brushing partner’s shoulder with your hand",
+"Mirroring partner’s body language or posture",
+"Playing a strip game",
+"Co-reading a romantic message or note together",
+"Helping partner remove their shoes after a long day",
+"Writing a shared to-do list or plan for the day",
+"Sharing a private inside joke and laughing together",
+"Sending partner a thoughtful or flirty text during the day",
+"Taking silly or goofy photos of each other",
+"Exchanging custom music playlists with each other",
+"Falling asleep holding each other’s hands",
+"Apologizing sincerely and forgiving gently after conflict",
+"Encouraging partner’s self-care (e.g. bring them water/tea)",
+"Celebrating your partner’s small achievements together",
+"Walking into each other’s personal space with a smile",
+"Baking cookies or a treat together in the kitchen",
+"Going on a scenic walk together",
+"Intentionally going to bed at the same time each night",
+"Smiling at each other across a crowded room (PDA)",
+"Going grocery shopping together",
+"Folding laundry or other household chores together",
+"Introducing partner to friends or family as “my partner”",
+"Sending each other handwritten letters by mail",
+"Going on a spontaneous day trip or outing together",
+"Sharing a favorite family recipe with each other",
+"Kissing on partner’s lips",
+"Intercourse",
+"Gentle kisses on partner’s neck"
+];
+
+const list = document.getElementById("list");
+
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+function render() {
+  list.innerHTML = "";
+  actions.forEach((a) => {
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = `<span>${a}</span><span class='handle'>≡</span>`;
+    list.appendChild(div);
+  });
+}
+
+function shuffleAndRender() {
+  actions = shuffle([...actions]);
+  render();
+}
+
+new Sortable(list,{
+  animation:150,
+  handle:".handle",
+  draggable:".item",
+  ghostClass:"sortable-ghost",
+  chosenClass:"sortable-chosen",
+  dragClass:"sortable-drag",
+  forceFallback:false,
+  fallbackOnBody:true,
+  fallbackTolerance:3,
+  delay:0,
+  touchStartThreshold:2,
+
+  onEnd:()=>{
+    actions=[...document.querySelectorAll(".item span:first-child")]
+      .map(x=>x.textContent);
+  }
+});
+
+function applyCutoff() {
+  const cutoff = parseInt(document.getElementById("cutoff").value);
+
+  document.querySelectorAll(".item").forEach((el, i) => {
+    el.classList.toggle("blue", i >= cutoff);
+  });
+}
+
+function download() {
+  const cutoff = document.getElementById("cutoff").value || "none";
+
+  let text = `Cutoff: ${cutoff}\n\n`;
+  actions.forEach((a, i) => {
+    text += `${i + 1}. ${a}\n`;
+  });
+
+  const blob = new Blob([text], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "intimacy-ranking.txt";
+  a.click();
+}
+
+shuffleAndRender();
+</script>
+
+</body>
+</html>
